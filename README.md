@@ -72,7 +72,8 @@ logic was first developed as an unpublished rewrite of that firmware and then mo
 - **Daily calibration**, configurable from Home Assistant (switch, time of day, quiet minutes) and stored on the
   device: once a day the bar is assumed off, postponed while the bar is in use.
 - **Restore after reboot**: rebooting the controller never toggles the bar.
-- **Several bars and remotes** per controller, each with its own serial.
+- **Several bars and remotes** per controller, each with its own serial, e.g. two bars on a dual-monitor setup
+  following one remote ([details](#several-bars)).
 - **WiFi signal** in the examples: the signal in dBm and its quality as text (*Excellent* to *Bad*).
 
 ## Requirements
@@ -136,7 +137,7 @@ Without a version, ESPHome uses the latest code on `main`. To stay on a release 
 its tag:
 
 ```yaml
-  - source: github://juancase/esphome-xiaomi-lightbar-nrf24@v1.0.0
+  - source: github://juancase/esphome-xiaomi-lightbar-nrf24@v1.1.0
 ```
 
 The files in `example/` load the component from this repository's `components/` folder, so they work as they
@@ -238,6 +239,34 @@ the controller misses never reaches the bar either: just press again.
 | Home Assistant always matches the bar | ❌ No, a missed packet puts it out of step | ✅ Yes |
 | Pairing | Only if the bar was paired with another serial | Once |
 
+## Several bars
+
+One controller can drive several bars, for example on a dual-monitor setup. Add one light per bar, each with
+its own serial. To control them all with one remote, list it under each light (mode B):
+
+```yaml
+light:
+  - platform: xiaomi_lightbar
+    name: Left light bar
+    serial: 0x123456
+    remotes:
+      - 0xABCDEF       # your remote's serial
+    pair:
+      name: Pair left
+  - platform: xiaomi_lightbar
+    name: Right light bar
+    serial: 0x123457
+    remotes:
+      - 0xABCDEF
+    pair:
+      name: Pair right
+```
+
+Pair the bars one after the other: unplug only the first bar, plug it in again and press its **Pair** button
+within 10 seconds, then do the same with the second. Each bar is a separate light in Home Assistant, and the
+remote controls all of them at once. The remote is optional: without `remotes:`, the bars are controlled only
+from Home Assistant. If Home Assistant shows other values than the bars at first, calibrate once.
+
 ## Configuration reference
 
 ### Hub: `xiaomi_lightbar:`
@@ -302,7 +331,10 @@ Home Assistant ──native API──► ESPHome ──► light: xiaomi_lightba
 
 The component is functional and tested on hardware with an ESP8266 (NodeMCU, in daily use) and an ESP32
 DevKit (ESP-IDF framework). The Arduino framework on the ESP32 has not been tested. Several bars on one
-controller are supported by the configuration but have not been tested on hardware.
+controller have been confirmed by a user: two bars on a dual-monitor setup, following one remote
+([#2](https://github.com/juancase/esphome-xiaomi-lightbar-nrf24/issues/2)). The receive decoder that accepts
+any bit alignment ([#1](https://github.com/juancase/esphome-xiaomi-lightbar-nrf24/pull/1)) was tested with the
+original remote on an ESP8266.
 
 ### Known limitations
 
